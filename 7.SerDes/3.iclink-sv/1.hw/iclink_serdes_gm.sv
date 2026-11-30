@@ -36,7 +36,12 @@
 //   raises it again when rx_ready drops (top.sv: ALIGN_COMMAS_LOG2).
 //
 //   Flops at the CC_SERDES boundary, no logic in between:
-//     TX: one flop stage (tx_ser) drives every TX datapath input of CC_SERDES;
+//     TX: one flop stage (tx_ser), then a falling-edge copy (tx_ser_n) drives
+//         every TX datapath input of CC_SERDES. nextpnr does not time the
+//         CC_SERDES ports, so the data changes half a clock before the
+//         SerDes samples it, wherever the flops are placed (TX_NEG, found by
+//         Goran Mahovlic; openCologne-PCIE#35). Same latency: the SerDes
+//         samples what tx_ser holds;
 //         the controls (resets, comma align, regfile) come from flops too;
 //     RX: one flop stage (rx_ser) takes every RX datapath and status output
 //         first; TX_RESET_DONE_O goes into a synchronizer flop.
@@ -183,7 +188,8 @@ module iclink_serdes_gm
   prbs_cfg_t tx_prbs_on;  // PRBS TX's own choice, the same clock as its data: the K mask
   logic [PHY_DW-1:0] tx_payload;
   logic tx_resetdone;  // CC_SERDES output, read only by the sync below
-  phy_word_t tx_ser;  // the TX datapath into CC_SERDES, straight from these flops
+  phy_word_t tx_ser;  // the TX datapath into CC_SERDES ...
+  phy_word_t tx_ser_n;  // ... from these falling-edge flops (TX_NEG)
 
   always_ff @(posedge clk_core or negedge arst_n) begin
     if (!arst_n) begin
@@ -219,6 +225,16 @@ module iclink_serdes_gm
     else begin
       tx_ser.d <= tx_payload;
       tx_ser.k <= (tx_prbs_on == PRBS_OFF) ? tx.k : '0;  // PRBS bytes are D characters
+    end
+  end
+
+  // TX_NEG: half a clock before the SerDes samples, on its untimed ports
+  always_ff @(negedge clk_core or negedge arst_n) begin
+    if (!arst_n) begin
+      tx_ser_n <= '0;
+    end
+    else begin
+      tx_ser_n <= tx_ser;
     end
   end
 
@@ -407,8 +423,8 @@ module iclink_serdes_gm
       .tx_prbs_sel_i        (3'b000),
       .tx_prbs_force_err_i  (1'b0),
       .tx_powerdown_n_i     (1'b1),
-      .tx_data_i            (tx_ser.d),
-      .tx_char_is_k_i       (tx_ser.k),
+      .tx_data_i            (tx_ser_n.d),
+      .tx_char_is_k_i       (tx_ser_n.k),
       .tx_polarity_i        (1'b0),
       .tx_8b10b_en_i        (1'b1),
       .tx_8b10b_bypass_i    ('0),
