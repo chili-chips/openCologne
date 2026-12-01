@@ -59,8 +59,13 @@
 //   on here (iclink_phy_pkg: PHY_CLKCOR_*): the far side must send the
 //   clock-correction word in bursts, as iclink_serwb_pump does. rx_buf_err
 //   flags a buffer over- or underflow. clk_reg (the board clock) runs the
-//   bring-up: four regfile writes
-//   (iclink_phy_pkg::cfg_seq()), then TX and RX out of reset.
+//   bring-up: four regfile writes (iclink_phy_pkg::cfg_seq()), then TX and
+//   RX out of reset. As DS1001 2.5.7 asks, each write holds its request 4
+//   clocks, then waits for REGFILE_RDY_O, at least 16 clocks from one
+//   write to the next; a write with no REGFILE_RDY_O in 64 clocks is given
+//   up (the SerDes then stays down: tx_ready, rx_ready low). After an SPI
+//   (flash) configuration the chip ignores fabric regfile accesses until
+//   CC_CFG_CTRL turns them on (DS1001 2.5.7): not done here yet.
 //
 //   The SerDes is one ccfpga_serdes instance: CC_SERDES behind the BFM's
 //   ports on the chip (ccfpga_serdes.SYNTH.sv), the BFM in simulation
@@ -118,8 +123,11 @@ module iclink_serdes_gm
   cfg_state_t                  cfg_state;
   logic       [ CFG_IDX_W-1:0] cfg_idx;
   logic       [CFG_WAIT_W-1:0] cfg_wait;
-  logic                        reg_en;  // one-clock regfile write strobe
+  logic                        reg_en;  // regfile write request, held 4 clocks
   cfg_write_t                  reg_wr;
+  logic                        reg_rdy;  // REGFILE_RDY_O, read only by reg_rdy_q
+  logic                        reg_rdy_q;  // ... registered first
+  logic                        reg_ack;  // this write has its REGFILE_RDY_O
   logic                        pll_reset;  // PLL in reset until the board clock runs
   logic                        serdes_reset;  // TX and RX in reset until the bring-up is done
 
@@ -130,35 +138,49 @@ module iclink_serdes_gm
       cfg_wait     <= '0;
       reg_en       <= 1'b0;
       reg_wr       <= '0;
+      reg_rdy_q    <= 1'b0;
+      reg_ack      <= 1'b0;
       pll_reset    <= 1'b1;
       serdes_reset <= 1'b1;
     end
     else begin
       reg_en    <= 1'b0;
+      reg_rdy_q <= reg_rdy;
       pll_reset <= 1'b0;
 
       unique case (cfg_state)
-        CFG_IDLE: begin
+        CFG_IDLE: begin  // cfg_wait wraps to 0: the clocks of the first write
           cfg_wait <= cfg_wait + 1'b1;
           if (cfg_wait == '1) begin
             cfg_state <= CFG_WRITE;
           end
         end
 
-        CFG_WRITE: begin
-          reg_en    <= 1'b1;
-          reg_wr    <= CFG_SEQ[cfg_idx];
-          cfg_state <= CFG_WAIT;
+        CFG_WRITE: begin  // the request, held 4 clocks (cfg_wait 0 to 3)
+          reg_en   <= 1'b1;
+          reg_wr   <= CFG_SEQ[cfg_idx];
+          cfg_wait <= cfg_wait + 1'b1;
+          if (reg_rdy_q) begin
+            reg_ack <= 1'b1;
+          end
+          if (cfg_wait == CFG_WAIT_W'(3)) begin
+            cfg_state <= CFG_WAIT;
+          end
         end
 
-        CFG_WAIT: begin
+        CFG_WAIT: begin  // REGFILE_RDY_O, and 16 clocks from the request on
           cfg_wait <= cfg_wait + 1'b1;
-          if (cfg_wait == '1) begin
-            cfg_state <= CFG_NEXT;
+          if (reg_rdy_q) begin
+            reg_ack <= 1'b1;
+          end
+          if ((reg_ack && (cfg_wait >= CFG_WAIT_W'(16))) || (cfg_wait == '1)) begin
+            cfg_state <= CFG_NEXT;  // acknowledged, or given up
           end
         end
 
         CFG_NEXT: begin
+          cfg_wait <= '0;
+          reg_ack  <= 1'b0;
           if (cfg_idx == CFG_IDX_W'(CFG_WRITES - 1)) begin
             cfg_state <= CFG_DONE;
           end
@@ -358,7 +380,6 @@ module iclink_serdes_gm
   logic        NC_refclk_sel_o;
   logic        NC_refclk_rterm_o;
   logic [15:0] NC_regfile_do_o;
-  logic        NC_regfile_rdy_o;
   logic        NC_tx_buf_err_o;
   logic        NC_rx_detect_done_o;
   logic        NC_rx_present_o;
@@ -409,7 +430,7 @@ module iclink_serdes_gm
       .regfile_mask_i       (16'hFFFF),
       .regfile_di_i         (reg_wr.data),
       .regfile_do_o         (NC_regfile_do_o),
-      .regfile_rdy_o        (NC_regfile_rdy_o),
+      .regfile_rdy_o        (reg_rdy),
       .cfg_en_i             (1'b0),                  // the regfile does it all
       .reset_cfg_i          (1'b0),
       .cfgfile_di_i         (16'h0),

@@ -8,6 +8,8 @@ SPDX-License-Identifier: BSD-3-Clause
 
 ## * WORK IN PROGRESS *
 
+> **⚠️ JTAG-CONFIGURED BOARDS ONLY. The PHY sets the SerDes up through its register file, and after a flash (SPI) configuration GateMate ignores register-file accesses from the fabric until the design sends a `CC_CFG_CTRL` command ([DS1001](https://colognechip.com/docs/ds1001-gatemate1-datasheet-latest.pdf) November 2026, section 2.5.7; the bitstream also needs `gmpack --reconfig`). The PHY does not send it yet, so on a flash-booted board the SerDes never comes up. Load the bitstream over JTAG (`make ... load`).**
+
 LiteX's LiteICLink (SerWB: Wishbone over a serial link) and a GateMate `CC_SERDES` PHY, in SystemVerilog, for two eduBOS5 SoCs talking to each other. What it is, what is done and what comes next: [7.SerDes README](../README.md).
 
 ## Quick start
