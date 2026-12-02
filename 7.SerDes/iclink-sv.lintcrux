@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "name": "iclink-sv",
+  "projectId": "openCologne-7.SerDes-iclink-sv",
+  "rootPath": ".",
+  "language": "systemverilog",
+  "sourceFiles": [
+    "3.iclink-sv/3.build/lintcrux_build/generated/bb.v",
+    "3.iclink-sv/1.hw/iclink_pkg.sv",
+    "3.iclink-sv/1.hw/iclink_prbs_gen.sv",
+    "3.iclink-sv/1.hw/iclink_prbs_chk.sv",
+    "3.iclink-sv/1.hw/iclink_prbs_tx.sv",
+    "3.iclink-sv/1.hw/iclink_prbs_rx.sv",
+    "3.iclink-sv/1.hw/iclink_phy_pkg.sv",
+    "3.iclink-sv/1.hw/iclink_serdes_gm.sv",
+    "3.iclink-sv/1.hw/iclink_serwb_pkg.sv",
+    "3.iclink-sv/1.hw/iclink_serwb_fifo.sv",
+    "3.iclink-sv/1.hw/iclink_serwb_tx.sv",
+    "3.iclink-sv/1.hw/iclink_serwb_rx.sv",
+    "3.iclink-sv/1.hw/iclink_serwb_line.sv",
+    "3.iclink-sv/1.hw/iclink_serwb_pump.sv",
+    "3.iclink-sv/1.hw/top_pkg.sv",
+    "3.iclink-sv/1.hw/top.sv",
+    "1.openSERDES_BFM/1.gatemate/1.model/ccfpga_serdes.SYNTH.sv",
+    "3.iclink-sv/2.sim/iclink_8b10b_pkg.sv",
+    "3.iclink-sv/2.sim/iclink_8b10b_enc.sv",
+    "3.iclink-sv/2.sim/iclink_8b10b_dec.sv"
+  ],
+  "includePaths": [],
+  "defines": {
+    "SYNTHESIS": ""
+  },
+  "enabledEngineIds": [
+    "verilator",
+    "verible",
+    "slang",
+    "svlint"
+  ],
+  "perEngineOptions": {
+    "verilator": {
+      "waiverFiles": [
+        "3.iclink-sv/3.build/lintcrux_build/lintcrux.vlt"
+      ]
+    },
+    "verible": {
+      "rulesConfigSearch": true
+    }
+  }
+}

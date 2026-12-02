@@ -109,9 +109,10 @@ Our standard RTL QA flow, on the [RTL coding rules](../../../RTL-CODING-RULES.md
 | Command | Checks |
 |---|---|
 | `bash 7.SerDes/3.iclink-sv/3.build/run-lint.sh` | Lint, 0 findings to pass: `/*LINT:OK*/` tags, Verilator `-Wall`, Yosys `check` (loops, drivers, latches), slang `-Wextra`, Verible style rules. Waivers: `run-lint-waivers.txt` |
+| `bash 7.SerDes/3.iclink-sv/3.build/lintcrux_build/run-lintcrux.sh` | [LintCrux](https://lintcrux.app): Verilator, Verible, slang and svlint on the same files in one run, 0 findings beyond the empty baseline (`7.SerDes/.lintcrux-baseline.json`) to pass. Waivers: `lintcrux_build/lintcrux.vlt`, `7.SerDes/.svlint.toml`; svlint skips six files whose generate checks use `inside` (see the script) |
 | `bash 7.SerDes/3.iclink-sv/3.build/run-format.sh [--check]` | Verible format in the project style (`begin`/`end`, alignment, 100 columns); `--check` only lists unformatted files |
 | `bash 7.SerDes/3.iclink-sv/3.build/run-leq.sh <gold 1.hw> <gate 1.hw>` | Yosys formal equivalence of two RTL versions: proves a cleanup changes no behaviour |
 
-Tools: Yosys with read_slang (openXC7 or OSS CAD Suite), Verilator, Verible, python3. CI runs lint (`.github/workflows/lint.yml`) and Verible (`verible.yml`) on every push and pull request.
+Tools: Yosys with read_slang (openXC7 or OSS CAD Suite), Verilator, Verible, python3; for LintCrux also the free `lintcrux` CLI, slang and svlint. CI runs lint (`.github/workflows/lint.yml`), LintCrux (`lintcrux.yml`, new findings to code scanning) and Verible (`verible.yml`) on every push and pull request.
 
 #### End-of-Document

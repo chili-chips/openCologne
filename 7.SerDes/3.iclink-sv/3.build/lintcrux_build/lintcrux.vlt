@@ -1,0 +1,32 @@
+`verilator_config
+// SPDX-FileCopyrightText: 2026 Chili.CHIPS
+//
+// SPDX-License-Identifier: BSD-3-Clause
+//
+// Waivers of the verilator engine in run-lintcrux.sh, as run-lint.sh has them:
+// its waive.vlt and the verilator lines of run-lint-waivers.txt (see the
+// reasons there). Keep the two in step.
+
+// The black boxes, and the SerDes synthesis wrapper (submodule
+// 1.openSERDES_BFM, linted there)
+lint_off -file "*/lintcrux_build/generated/*"
+lint_off -file "*/ccfpga_serdes.SYNTH.sv"
+
+// .PIN (/*LINT:OK*/) on an unused output: run-lint.sh's tags phase checks
+// that each empty pin is an output and carries the tag
+lint_off -rule PINCONNECTEMPTY
+
+// One run elaborates top and the 8b/10b reference (not under top) together
+lint_off -rule MULTITOP
+
+// A package serves several designs (top, the SerWB link layer): a constant
+// that one of them does not use is not dead
+lint_off -rule UNUSEDPARAM -file "*/1.hw/iclink_*pkg.sv"
+
+// No-connect signals
+lint_off -rule UNUSEDSIGNAL -file "*" -match "*'NC_*'"
+
+// iclink_serwb_line at W = 2 is a pass-through with no flop: clk and arst_n
+// run only the W = 4 conversion
+lint_off -rule UNUSEDSIGNAL -file "*/1.hw/iclink_serwb_line.sv" -match "Signal is not used: 'clk'"
+lint_off -rule UNUSEDSIGNAL -file "*/1.hw/iclink_serwb_line.sv" -match "Signal is not used: 'arst_n'"

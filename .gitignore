@@ -125,3 +125,8 @@ lut4.txt
 /8.StressTest/4.veerwolves/gowin/log
 /8.StressTest/9.pnr_tests/pnr_tests-gowin/tests/*/gen_*/*.json
 icarus.cmd
+
+# LintCrux (7.SerDes): generated inputs of run-lintcrux.sh, and the Verible
+# rules it copies next to the RTL
+/7.SerDes/3.iclink-sv/3.build/lintcrux_build/generated/
+/7.SerDes/3.iclink-sv/.rules.verible_lint
