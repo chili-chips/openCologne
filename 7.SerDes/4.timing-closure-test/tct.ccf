@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Chili.CHIPS
+#
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Pins of tct_top on the Cologne Chip GateMate A1 EVB (as 3.iclink-sv's
+# GateMateA1-EVB.ccf). The SerDes has its own pins and reference clock.
+
+Pin_in  "btn_n" Loc = "IO_SB_B7" | PULLUP=true;  # FPGA_BUT, low when pressed: inject errors
+Pin_out "led"   Loc = "IO_SB_B6";                # FPGA_LED: a PRBS error seen

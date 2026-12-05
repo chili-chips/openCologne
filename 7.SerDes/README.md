@@ -58,6 +58,7 @@ Simulation: [2.sim](3.iclink-sv/2.sim/README.md), on our SerDes BFM, [openSERDES
 | [1.openSERDES_BFM](https://github.com/chili-chips/openSERDES_BFM) | submodule: the SerDes for simulation (BFM) and for the chip (`CC_SERDES` wrapper), one module: [below](#one-serdes-module-chip-and-simulation) | done |
 | [2.prbs-loopback](2.prbs-loopback) | standalone SerDes loopback test | works |
 | [3.iclink-sv](3.iclink-sv/README.md) | the IC Link in SystemVerilog: our reference example, with the full QA flow | WIP |
+| [4.timing-closure-test](4.timing-closure-test/README.md) | how fast the fabric side of CC_SERDES runs, at 62.5 and 125 MHz, and how many logic levels fit ([#19](https://github.com/chili-chips/openCologne/issues/19)) | nextpnr done, board to do |
 | [9.liteiclink-migen](9.liteiclink-migen/README.md) | the earlier LiteICLink port in Python (Migen): GateMate PHY `serdes_gm.py`, LiteX target, demo firmware | archived prototype, does not build |
 
 Design notes, in `0.doc`:
