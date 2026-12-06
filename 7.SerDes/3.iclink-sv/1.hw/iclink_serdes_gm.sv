@@ -444,8 +444,8 @@ module iclink_serdes_gm
       .tx_prbs_sel_i        (3'b000),
       .tx_prbs_force_err_i  (1'b0),
       .tx_powerdown_n_i     (1'b1),
-      .tx_data_i            (tx_ser_n.d),  // TX_NEG (openCologne-PCIE#35)
-      .tx_char_is_k_i       (tx_ser_n.k),  // TX_NEG (openCologne-PCIE#35)
+      .tx_data_i            (tx_ser_n.d),            // TX_NEG (openCologne-PCIE#35)
+      .tx_char_is_k_i       (tx_ser_n.k),            // TX_NEG (openCologne-PCIE#35)
       .tx_polarity_i        (1'b0),
       .tx_8b10b_en_i        (1'b1),
       .tx_8b10b_bypass_i    ('0),
