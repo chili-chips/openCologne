@@ -28,9 +28,14 @@
 #   git show HEAD:7.SerDes/3.iclink-sv/3.build/sources.sh > /tmp/gold-sources.sh
 #
 # The GateMate primitives (CC_SERDES, CC_PLL, CC_USR_RSTN, CC_BUFG) are black
-# boxes turned into ports (expose -evert): their inputs are compared, their
-# outputs are shared free inputs. equiv_induct starts from any state, so logic
-# that is only constant after reset shows up as unproven and needs a look by
+# boxes.
+# equiv_make pairs each with its namesake in the other version: their
+# inputs are compared, their outputs are shared free inputs, which
+# equiv_induct -ignore-unknown-cells leaves out of its model (yosys#6620).
+# hierarchy -check makes any other module with no definition an error: a
+# file missing from a list would otherwise pass as an unknown cell, ignored
+# on both sides. equiv_induct starts from any state, so logic that is only
+# constant after reset shows up as unproven and needs a look by
 # hand. Only "Equivalence successfully proven" is a pass.
 #
 # Needs Yosys with read_slang: built into the openXC7 Yosys, a plugin in the
@@ -62,8 +67,7 @@ files() {  # $1 = 1.hw dir, $2 = the sources.sh that lists it
   echo bb.v $(. "$2"; design_rtl "$1" | tr '\n' ' ') $(serdes_synth)
 }
 GOLD_SRC=${GOLD_SOURCES:-$HERE/sources.sh}
-BB="t:CC_SERDES t:CC_PLL t:CC_USR_RSTN t:CC_BUFG"
-PREP="hierarchy -top $TOP; proc; flatten; memory; async2sync"
+PREP="hierarchy -check -top $TOP; proc; flatten; memory; async2sync"
 
 REN=""
 if [ -n "$MAP" ]; then   # rename gold objects to their gate names (skip names the gold already has)
@@ -87,17 +91,17 @@ cat > eq.ys <<EOF
 read_slang -D SYNTHESIS --top $TOP $(files $GOLD $GOLD_SRC)
 $PREP
 $REN
-expose -evert $BB; opt_clean; rename $TOP gold; design -stash gold
+opt_clean; rename $TOP gold; design -stash gold
 read_slang -D SYNTHESIS --top $TOP $(files $GATE $HERE/sources.sh)
 $PREP
-expose -evert $BB; opt_clean; rename $TOP gate; design -stash gate
+opt_clean; rename $TOP gate; design -stash gate
 design -copy-from gold -as gold gold
 design -copy-from gate -as gate gate
 equiv_make gold gate eq
 hierarchy -top eq
 $EXTRA
 equiv_simple -seq 3
-equiv_induct -seq 3
+equiv_induct -ignore-unknown-cells -seq 3
 equiv_status
 EOF
 rc=0
