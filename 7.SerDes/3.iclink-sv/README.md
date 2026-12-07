@@ -33,7 +33,7 @@ The board top runs a PRBS7 self-test in the fabric, and the SerDes link of test 
 | Folder | What | For whom |
 |---|---|---|
 | [0.upstream](0.upstream/README.md) | snapshot of the LiteX / LiteICLink sources we port, for reference and diffs | porting |
-| [1.hw](1.hw/README.md) | the RTL: modules, the PHY, clocks and line rates, SI settings; `eduBOS5/` from openPCIE | RTL designers |
+| [1.hw](1.hw/README.md) | the RTL: modules, the PHY, clocks and line rates, SI settings; `eduBOS5/`, a copy of eduBOS5 | RTL designers |
 | [2.sim](2.sim/README.md) | every test, its settings, the negative tests, waves for WaveCrux | verification |
 | [3.build](3.build/README.md) | bitstream (open-source flow), timing results, QA scripts (`run-lint.sh`, `run-format.sh`, `run-leq.sh`), EVB pins | builds, QA |
 | [4.litex](4.litex/README.md) | LiteX integration: `SerDesGateMate` and a demo SoC | LiteX users |

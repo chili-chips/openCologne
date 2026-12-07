@@ -24,7 +24,7 @@ Moved to the repo root: [RTL-CODING-RULES.md](../../../RTL-CODING-RULES.md).
 | `iclink_serwb_fifo.sv` | synchronous FIFO of the pump; the RX FIFO is the packet buffer (commit, rewind) |
 | `iclink_serwb_line.sv` | the pump's line side and the root of `half_clk_strobe`: 1 at W = 2; at W = 4 (5 Gb/s) every other clock, the pump's two PHY words a strobe to one a clock and back |
 | `iclink_pkg.sv` | common types |
-| [`eduBOS5/`](eduBOS5/README.md) | the RV32I CPU of the SoC, copied from openPCIE; not in the top yet |
+| [`eduBOS5/`](eduBOS5/README.md) | the RV32I CPU of the SoC, a copy of [eduBOS5](https://github.com/chili-chips/eduBOS5); not in the top yet |
 | `top.filelist`, `serwb.filelist` | compile order, for the build, the sims and the QA scripts |
 
 ```
