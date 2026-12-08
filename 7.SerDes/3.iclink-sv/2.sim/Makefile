@@ -32,8 +32,8 @@
 #   LINE_RATE=1250|2500|5000  Mb/s, PHY tests (default 2500)
 #   WAVES=1       also write an FST waveform, PHY tests, named by the options (WAVE_TAG)
 #   SERWB_W=2|4   SerWB words a clock, SerWB tests (default 2)
-#   SIM=verilator|janushdl  the simulator (default verilator). janushdl: JanusHDL (jhdl 0.22
-#                 or later), which compiles at each run; WAVES=1 is its --fst; no SEED;
+#   SIM=verilator|janushdl  the simulator (default verilator). janushdl: JanusHDL (jhdl 0.31
+#                 or later, --strict), which compiles at each run; WAVES=1 is its --fst; no SEED;
 #                 sim_modes and sim_icarus stay on Verilator and Icarus
 
 # a simulator that fails in a pipe (| tee) fails the target
@@ -42,6 +42,9 @@ SHELL       := /bin/bash
 
 SIM  ?= verilator
 JHDL ?= jhdl
+# --strict: code IEEE 1800 forbids is an error, also where its meaning is clear
+# (without it: a warning, simulated as written)
+JHDL_FLAGS ?= --strict
 ifeq ($(filter verilator janushdl,$(SIM)),)
   $(error SIM must be verilator or janushdl (got "$(SIM)"))
 endif
@@ -57,7 +60,7 @@ $(VLT) --top-module $1 -Mdir $2 $3 $4
 endef
 else
 define sim
-$(JHDL) --top $1 $(patsubst -G%,-g%,$(filter -G% +define+%,$3)) $(filter-out %.vlt,$4) $5 | tee $6
+$(JHDL) --top $1 $(JHDL_FLAGS) $(patsubst -G%,-g%,$(filter -G% +define+%,$3)) $(filter-out %.vlt,$4) $5 | tee $6
 endef
 endif
 

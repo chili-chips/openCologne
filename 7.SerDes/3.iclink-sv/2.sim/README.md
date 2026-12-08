@@ -56,7 +56,7 @@ Set them on the `make` line, e.g. `make -C 7.SerDes/3.iclink-sv/2.sim sim_phy_on
 | `WAVES` | `0` | PHY | `1`: write an FST waveform, for WaveCrux, named by the options above ([waves](#waves)) |
 | `SERWB_W` | `2` | SerWB | SerWB words per clock: `2` or `4` |
 | `PPM` | `200` | `sim_link_ppm` | How far apart the two references are |
-| `SIM` | `verilator` | all but `sim_modes`, `sim_icarus` | `janushdl`: [JanusHDL](https://que.no/janushdl/) (`jhdl` 0.22 or later), which compiles at each run. `WAVES=1` is its `--fst`, every signal; `SEED` is Verilator's. All tests pass: [side by side](#verilator-icarus-and-janushdl-side-by-side) |
+| `SIM` | `verilator` | all but `sim_modes`, `sim_icarus` | `janushdl`: [JanusHDL](https://que.no/janushdl/) (`jhdl` 0.31 or later, with `--strict`), which compiles at each run. `WAVES=1` is its `--fst`, every signal; `SEED` is Verilator's. All tests pass: [side by side](#verilator-icarus-and-janushdl-side-by-side) |
 
 The BFM's `ALIGN_COMMA_WORD` is `CC_SERDES`'s `RX_ALIGN_COMMA_WORD`. A "byte lane" is one byte of the datapath word: lanes 0 to 7 at 64 bits.
 
