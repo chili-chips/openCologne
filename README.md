@@ -199,6 +199,7 @@ End-to-end test jig: the same tests run in sim and on boards.
 More in [7.SerDes](7.SerDes): design internals, test jig, build and QA.
 
 ## Additional References
+- https://github.com/chili-chips/eduBOS5: eduBOS5, our open-source RISC-V CPU (RV32IM), the CPU of the SerDes test SoC
 - https://github.com/YosysHQ/prjpeppercorn
    - https://github.com/YosysHQ/prjpeppercorn-test-cases
    - https://projectf.io/demos
