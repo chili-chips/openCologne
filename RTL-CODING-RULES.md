@@ -25,7 +25,7 @@ For all new openCologne RTL. The older examples predate them. [7.SerDes/3.iclink
 - **`logic`, not `wire`:** every signal and port is `logic`, every `input`/`output` typed. Only an `inout` is a `wire`.
 - **`initial` blocks:** not in RTL, except `$readmemh` of a memory image. Models and test benches may use them freely.
 - **No `` `timescale `` in RTL:** the test bench sets it. RTL has no `#` delays.
-- **No initial values on registers:** a register gets its value from the reset branch of its `always_ff`.
+- **No initial values on registers:** a register gets its value from the reset branch of its `always_ff`. No initial value on an output port either (`run-lint.sh`, init phase).
 - **Arrays, not flat buses:** arrays of lanes or structs, no index arithmetic on flat buses.
 - **`/*LINT:OK*/`:** marks an unused *output* pin of a hard macro, primitive or third-party core as reviewed: `.PIN (/*LINT:OK*/),  // reason`. Never on an input; unused inputs are tied off.
 - **No-connects:** unused bits of a hard-macro or primitive output go to `NC_` signals, never read.

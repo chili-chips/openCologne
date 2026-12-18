@@ -19,6 +19,13 @@
 #              no reset (data and address flops need none: waived by name);
 #              the designs, then eduBOS5 (1.hw/eduBOS5) alone with RV32M and
 #              the counters
+#   init       Yosys netlist after proc and run-lint-init.py: an initial value
+#              on an output port or a signal (initializer or initial block);
+#              start values come from the reset. Memory contents are allowed
+#   ram        Yosys memory_libmap (synth_gatemate's) and run-lint-ram.py: a
+#              memory mapped to block RAM with read-first or transparency
+#              logic built in fabric (GateMate block RAM has neither: write,
+#              else read); a deep memory in LUT RAM (GateMate has none)
 #   slang      read_slang -Wextra: strict IEEE parse, second opinion
 #   verible    Verible style rules (run-lint.verible) on our own RTL: our case
 #              rule -- signals and ports lower case, constants UPPER case --
@@ -69,7 +76,8 @@ if [ -z "${YOSYS_ARGS+set}" ]; then
 fi
 
 WAIVERS=${LINT_WAIVERS:-$HERE/run-lint-waivers.txt}
-PHASES=${*:-tags verilator yosys reset slang verible}
+PHASE_NAMES="tags verilator yosys reset init ram slang verible"
+PHASES=${*:-$PHASE_NAMES}
 W=${LINT_WORK:-$(mktemp -d)}
 mkdir -p "$W"
 
@@ -87,6 +95,8 @@ EDUBOS5_SV=$(for f in pkg rf alu; do echo 1.hw/eduBOS5/edubos5_$f.sv; done; echo
 # the designs the verilator, yosys and slang phases lint: top, sources
 DESIGNS=("top:$SV" "iclink_serwb_pump:$SERWB" "iclink_serwb_line:$SERWB"
          "iclink_8b10b_enc:$REF" "iclink_8b10b_dec:$REF")
+# the chip designs, for init and ram: not the simulation-only reference
+CHIP_DESIGNS=("${DESIGNS[@]:0:3}")
 
 have() { command -v "$1" >/dev/null 2>&1; }
 declare -A RESULT
@@ -262,7 +272,7 @@ run_reset() {
   local rc=0 n=0
   for d in "${DESIGNS[@]}"; do
     n=$((n + 1))
-    "$YOSYS" $YOSYS_ARGS -q -l reset.one.log -p "read_slang -D SYNTHESIS --top ${d%%:*} bb.v ${d#*:};         hierarchy -check -top ${d%%:*}; proc; flatten; opt_expr; opt_clean; opt_dff; opt_clean;         write_json reset.$n.json" >/dev/null 2>&1 || rc=$?
+    "$YOSYS" $YOSYS_ARGS -q -l reset.one.log -p "read_slang -D SYNTHESIS --top ${d%%:*} bb.v ${d#*:};         hierarchy -check -top ${d%%:*}; proc; write_json init.$n.json; flatten; opt_expr; opt_clean; opt_dff; opt_clean;         write_json reset.$n.json" >/dev/null 2>&1 || rc=$?
     cat reset.one.log >> reset.log
     [ $rc -eq 0 ] && [ -s reset.$n.json ] || { failed reset "top ${d%%:*}: exit $rc, no netlist"; return; }
     "$PYTHON" "$HERE/run-lint-reset.py" reset.$n.json >> reset.out 2>> reset.log ||
@@ -278,6 +288,55 @@ run_reset() {
   "$PYTHON" "$HERE/run-lint-reset.py" reset.cpu.json >> reset.out 2>> reset.log ||
     { failed reset "eduBOS5 RV32M: netlist check failed"; return; }
   found reset < <(sort -u reset.out)
+}
+
+# Our rule: no initial value on an output port or a signal; a flop starts from
+# its reset (RTL-CODING-RULES.md). Uses the netlist after proc that the reset
+# phase writes when this run made one; the rules are in run-lint-init.py
+run_init() {
+  have "$YOSYS" || { skip init "$YOSYS not found"; return; }
+  bb || { skip init "no GateMate stubs"; return; }
+  : > init.log; : > init.out
+  local rc n=0
+  for d in "${CHIP_DESIGNS[@]}"; do
+    n=$((n + 1))
+    if [[ " $PHASES " != *" reset "* ]] || [ ! -s init.$n.json ]; then
+      "$YOSYS" $YOSYS_ARGS -q -l init.one.log -p "read_slang -D SYNTHESIS --top ${d%%:*} bb.v ${d#*:}; \
+          hierarchy -check -top ${d%%:*}; proc; write_json init.$n.json" >/dev/null 2>&1
+      rc=$?
+      cat init.one.log >> init.log
+      [ $rc -eq 0 ] && [ -s init.$n.json ] || { failed init "top ${d%%:*}: exit $rc, no netlist"; return; }
+    fi
+    "$PYTHON" "$HERE/run-lint-init.py" init.$n.json >> init.out 2>> init.log ||
+      { failed init "top ${d%%:*}: netlist check failed"; return; }
+  done
+  found init < <(sed -E 's#^(\.\./)+[^ ]*/(1\.hw|2\.sim)/#\2/#' init.out | sort -u)
+}
+
+# A memory mapped to block RAM must need no read-first or transparency logic:
+# GateMate block RAM has neither, and Yosys builds them in fabric, saying so
+# only in its debug log. synth_gatemate up to its memory mapping, a dump of
+# the memories (their size), then the mapping under debug. One finding per
+# memory, at its source line; the rules are in run-lint-ram.py
+run_ram() {
+  have "$YOSYS" || { skip ram "$YOSYS not found"; return; }
+  bb || { skip ram "no GateMate stubs"; return; }
+  : > ram.log; : > ram.out
+  local rc t
+  for d in "${CHIP_DESIGNS[@]}"; do
+    t=${d%%:*}
+    "$YOSYS" $YOSYS_ARGS -q -l ram.$t.log -p "read_slang -D SYNTHESIS --top $t bb.v ${d#*:}; \
+        hierarchy -check -top $t; proc; flatten; write_json ram.$t.json; \
+        synth_gatemate -top $t -noiopad -run begin:map_bram; tee -q -o ram.$t.mem dump t:\$mem_v2; \
+        debug synth_gatemate -top $t -noiopad -run map_bram:map_ffram" >/dev/null 2>&1
+    rc=$?
+    cat ram.$t.log >> ram.log
+    [ $rc -eq 0 ] && [ -s ram.$t.json ] && [ -e ram.$t.mem ] && grep -q 'Executing MEMORY_LIBMAP' ram.$t.log ||
+      { failed ram "top $t: exit $rc, memory_libmap not reached"; return; }
+    "$PYTHON" "$HERE/run-lint-ram.py" ram.$t.log ram.$t.json ram.$t.mem >> ram.out 2>> ram.log ||
+      { failed ram "top $t: log check failed"; return; }
+  done
+  found ram < <(sed -E 's#^(\.\./)+[^ ]*/(1\.hw|2\.sim)/#\2/#' ram.out | sort -u)
 }
 
 run_slang() {
@@ -315,8 +374,8 @@ run_verible() {
 
 for ph in $PHASES; do
   case $ph in
-    tags|verilator|yosys|reset|slang|verible) echo "== $ph"; run_$ph ;;
-    *) echo "unknown phase: $ph (tags verilator yosys reset slang verible)"; exit 2 ;;
+    tags|verilator|yosys|reset|init|ram|slang|verible) echo "== $ph"; run_$ph ;;
+    *) echo "unknown phase: $ph ($PHASE_NAMES)"; exit 2 ;;
   esac
 done
 

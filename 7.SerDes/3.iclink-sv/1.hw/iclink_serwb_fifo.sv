@@ -193,7 +193,10 @@ module iclink_serwb_fifo
 
   //-----------------------------------------------------------------------
   // the RAMs, one per word slot; registered reads at the next pointer, so
-  // the words at rd_ptr are ready
+  // the words at rd_ptr are ready.
+  // A read of the row being written gives X, as GateMate block RAM does: that
+  // word is not in r_avail before the next clock's read, so nobody takes it.
+  // Read-first here would cost fabric logic to emulate
   //-----------------------------------------------------------------------
   for (genvar b = 0; b < W; b++) begin : g_ram
     word_t mem[DEPTH/W];
@@ -203,7 +206,7 @@ module iclink_serwb_fifo
         if (ram_we[b]) begin
           mem[ram_row[b]] <= ram_d[b];
         end
-        q[b] <= mem[r_row[b]];
+        q[b] <= (ram_we[b] & (ram_row[b] == r_row[b])) ? 'x : mem[r_row[b]];
       end
     end
   end : g_ram
