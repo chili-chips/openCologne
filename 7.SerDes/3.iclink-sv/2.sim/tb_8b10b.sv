@@ -145,8 +145,10 @@ module tb_8b10b;
     d         = '0;
     k         = '0;
     ex_symbol = '0;
-    repeat (3) @(posedge clk);
-    arst_n = 1'b1;
+    // An NBA at the 2nd edge: the flops read 0 there and 1 at the 3rd, in any order (#20)
+    repeat (2) @(posedge clk);
+    arst_n <= 1'b1;
+    @(posedge clk);
     fork
       run_encoder();
       run_decoder();

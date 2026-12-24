@@ -65,8 +65,10 @@ module tb_prbs;
   initial begin
     $readmemh("vectors/prbs.hex", vec);
     apply(N);
-    repeat (3) @(posedge clk);
-    arst_n = 1'b1;
+    // An NBA at the 2nd edge: the flops read 0 there and 1 at the 3rd, in any order (#20)
+    repeat (2) @(posedge clk);
+    arst_n <= 1'b1;
+    @(posedge clk);
     for (int n = 0; n < N; n++) begin
       @(negedge clk);
       apply(n);
