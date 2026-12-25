@@ -316,5 +316,20 @@ Our repo may contain elements of work facilitated by the modern GenAI tools <img
 
 In the end, it is us, the human devs, who are fully responsible for any shortfalls you may uncover while tapping into repo resources.
 
+## How to cite
+
+If this repo helps your work, please cite it:
+
+> Chili.CHIPS (2026). *openCologne: examples, tests and SerDes for the Cologne Chip GateMate FPGA*. https://github.com/chili-chips/openCologne
+
+```bibtex
+@software{opencologne,
+  author = {{Chili.CHIPS}},
+  title  = {openCologne: examples, tests and SerDes for the Cologne Chip GateMate FPGA},
+  year   = {2026},
+  url    = {https://github.com/chili-chips/openCologne}
+}
+```
+
 --------------------
 #### End of Document
