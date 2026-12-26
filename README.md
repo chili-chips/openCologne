@@ -316,9 +316,9 @@ Our repo may contain elements of work facilitated by the modern GenAI tools <img
 
 In the end, it is us, the human devs, who are fully responsible for any shortfalls you may uncover while tapping into repo resources.
 
-## How to cite
+## Star and cite
 
-If this repo helps your work, please cite it:
+If this project helps your work, give it a ⭐ and cite it 📚:
 
 > Chili.CHIPS (2026). *openCologne: examples, tests and SerDes for the Cologne Chip GateMate FPGA*. https://github.com/chili-chips/openCologne
 
